@@ -594,6 +594,9 @@ label{display:block;font-size:12px;color:var(--dim);font-weight:700;margin:10px 
 .bj-cs .btn2{padding:7px 12px;white-space:nowrap}
 .bj-pre{display:inline-block;font-size:11px;font-weight:800;padding:1px 7px;border-radius:999px;background:#e6efff;color:#2556b8;vertical-align:1px}
 .bj-pre.due{background:#fde7ef;color:#b03a68}
+.bj-why{margin-top:8px;padding:7px 10px;border-radius:10px;background:#f6efe9;font-size:13px;color:#5b4636}
+.bj-whyl{font-weight:800;color:#7a4b2a}.bj-whyt{white-space:pre-wrap}
+.bj-why .btn2.bj-whyb{padding:3px 9px;font-size:12px}
 .bj-out{display:inline-block;font-size:11px;font-weight:800;padding:1px 7px;border-radius:999px;background:#f3e9e1;color:#7a4b2a;vertical-align:1px}
 @media (max-width:480px){.kpl-r.rt .w{display:block}}
 </style>
@@ -4179,6 +4182,28 @@ function bjWtCopy(only){
   var t=(A.bjWtList||[]).map(function(x){ return only?String(x.phone||''):[x.season+' '+x.subj+' '+x.course,x.cls,x.name,x.phone].join(String.fromCharCode(9)); }).filter(String).join(String.fromCharCode(10));
   A.link=t; copyLink('bj_sgmsg');
 }
+// 퇴원 사유 (2026-11-25 원장님, 서버 headLeftReason → 학생명단 Q열 — [원생 등록]의 퇴원 사유와 같은 칸)
+function bjKey(n){ return encodeURIComponent(n).replace(/[^A-Za-z0-9]/g,'_'); }
+function bjLeftOf(n){ return ((A.bj&&A.bj.left)||[]).filter(function(x){return x.name===n;})[0]; }
+function bjWhyHtml(x){
+  return '<span class="bj-whyl">퇴원 사유</span> '+(x.why?'<span class="bj-whyt">'+esc(x.why)+'</span>':'<span class="bj-no">아직 안 적음</span>')+
+    ' <button class="btn2 bj-whyb" onclick="bjWhyEdit(\''+esc(x.name)+'\')">✏️ '+(x.why?'고치기':'적기')+'</button>';
+}
+function bjWhyEdit(n){
+  var x=bjLeftOf(n), box=document.getElementById('bjw_'+bjKey(n)); if(!x||!box)return;
+  box.innerHTML='<div class="bj-whyl">퇴원 사유</div><textarea id="bjwt_'+bjKey(n)+'" rows="2" maxlength="300" placeholder="예: 이사, 다른 학원으로 옮김, 시간이 맞지 않음…" style="width:100%;margin-top:4px">'+esc(x.why||'')+'</textarea>'+
+    '<div style="display:flex;gap:6px;justify-content:flex-end;margin-top:6px"><button class="btn2" onclick="bjWhyCancel(\''+esc(n)+'\')">취소</button>'+
+    '<button class="btn2" onclick="bjWhySave(\''+esc(n)+'\',this)">저장</button></div><div class="bj-whye" style="color:#c92a2a;font-size:12.5px"></div>';
+  var t=document.getElementById('bjwt_'+bjKey(n)); if(t)t.focus();
+}
+function bjWhyCancel(n){ var x=bjLeftOf(n), box=document.getElementById('bjw_'+bjKey(n)); if(x&&box)box.innerHTML=bjWhyHtml(x); }
+function bjWhySave(n,btn){
+  var t=document.getElementById('bjwt_'+bjKey(n)), box=document.getElementById('bjw_'+bjKey(n)); if(!t||!box)return;
+  [].forEach.call(box.querySelectorAll('button'),function(b){b.disabled=true;}); btn.textContent='저장 중…';
+  google.script.run.withSuccessHandler(function(r){ var x=bjLeftOf(n); if(x)x.why=r.why; bjWhyCancel(n); })
+    .withFailureHandler(function(e){ [].forEach.call(box.querySelectorAll('button'),function(b){b.disabled=false;}); btn.textContent='저장'; box.querySelector('.bj-whye').textContent=e.message||e; })
+    .headLeftReason(A.tok,n,t.value);
+}
 function bjMd(s){ var p=String(s||'').split('-'); return p.length===3?(+p[1])+'/'+(+p[2]):''; }
 function bjDraw(){
   var r=A.bj; if(!r||A.bjMode==='meet')return;
@@ -4217,6 +4242,7 @@ function bjDraw(){
       '<div class="bj-n">'+cn(x.name)+' <span class="dim">'+esc(x.grade)+'</span>'+tag+'</div>'+
       '<div class="bj-info">'+telLink(x.phone)+(x.url?' <a class="lkb" href="'+esc(x.url)+'" target="_blank" rel="noopener">📘 배움일지</a>':'')+'</div>'+
       '<div class="bj-meta">'+meta+'</div>'+
+      (out?'<div class="bj-why" id="bjw_'+bjKey(x.name)+'">'+bjWhyHtml(x)+'</div>':'')+
       '<div class="bj-cs"><span>'+(c.n?'상담 '+c.n+'회 · 최근 '+bjMd(c.last)+(c.who?' '+esc(c.who):''):'<b class="bj-no">아직 상담 기록 없음</b>')+'</span>'+
         '<span class="bj-btns">'+(out&&x.hist?'<button class="btn2" onclick="bjHist(\''+esc(x.name)+'\')">📚 다녔던 기록</button>':'')+
         '<button class="btn2" onclick="cmOpen(\''+esc(x.name)+'\')">📝 상담 기록</button></span></div></div>';
