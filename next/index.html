@@ -314,6 +314,10 @@ label{display:block;font-size:12px;color:var(--dim);font-weight:700;margin:10px 
 .qprh.on{border-color:#1f7a3d;background:#effbf3}
 .qprd{color:#1f7a3d;font-size:12px}
 .qprn{color:#c0392b;font-size:12px;font-weight:700}
+.qprs{color:#b9770e;font-size:12px;font-weight:700}
+.qprk{margin:6px 0 2px;padding:6px 12px;border-radius:7px;border:1px solid #d9d4c7;background:#fff;font-family:inherit;font-size:13px;cursor:pointer}
+.qprk.on{border-color:#b9770e;background:#fdf2e0;color:#b9770e;font-weight:700}
+.qprx.off{opacity:.35;pointer-events:none}
 .qprx{grid-template-columns:repeat(auto-fill,minmax(64px,1fr))}
 .qprx button small{display:block;font-weight:400;font-size:11px;line-height:1.25;word-break:keep-all}
 .tsea{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:8px 0;padding:8px;border-radius:12px;background:linear-gradient(180deg,#d9f1ff,#b9e3fb)}
@@ -342,6 +346,16 @@ label{display:block;font-size:12px;color:var(--dim);font-weight:700;margin:10px 
 .cbb.late{border-color:#f5c542;background:#fffbea}
 .cbb.clin{border-color:#9fd3b0;background:#effaf3;color:#1f6b3e}
 .cbb.on{background:var(--pri);border-color:var(--pri);color:#fff}
+/* 전체 반 진도 한눈에 (학년 + 반이름 묶음) */
+.pgbtn{width:100%;min-height:44px;margin:0 0 10px;border:1px solid var(--pri);background:#fff;color:var(--pri);font-weight:800;font-size:14px;border-radius:10px}
+.pgbtn.on{background:var(--pri);color:#fff}
+.pgg{padding:10px 12px}
+.pgg>h4{margin:0 0 6px;font-size:15px}
+.pgr{padding:7px 0;border-top:1px dashed #e6eaef;font-size:13px;line-height:1.55}
+.pgr:first-of-type{border-top:0}
+.pgr.late{background:#fffbea;margin:0 -12px;padding:7px 12px}
+.pgr .bk{font-weight:800}
+.pgr .sub{color:var(--dim);font-size:12px}
 .acts{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-top:11px}
 .acts button{padding:11px 4px;font-size:13px;border:1px solid var(--line);background:#fff;font-weight:700}
 .acts button.p{background:var(--pri);color:#fff;border-color:var(--pri)}
@@ -353,6 +367,10 @@ label{display:block;font-size:12px;color:var(--dim);font-weight:700;margin:10px 
 .seg button{flex:1;padding:10px 0;border:1px solid var(--line);background:#fff;font-size:14px}
 .seg button.on{background:var(--pri);color:#fff;border-color:var(--pri)}
 .seg button.ab.on{background:#c0392b;border-color:#c0392b}
+.psw{display:inline-block;font-size:12px;font-weight:800;border-radius:9px;padding:2px 8px;margin-left:4px;background:#eef3ff;color:#1c4fd1}
+.psw.last{background:#fff1dc;color:#b35c00}
+.psw.over{background:#fde5e5;color:#c0392b}
+.psx{display:flex;gap:6px;margin-top:7px}.psx button{padding:6px 10px;font-size:12px}
 .gr{display:flex;gap:5px;margin-top:6px}
 .gr button{flex:1;padding:8px 0;border:1px solid var(--line);background:#fff;font-size:13px}
 .gr button.on{background:#1F3864;color:#fff;border-color:#1F3864}
@@ -644,6 +662,7 @@ label{display:block;font-size:12px;color:var(--dim);font-weight:700;margin:10px 
     <button id="tb6" onclick="tab(6)">원생 등록</button>
     <button id="tb7" class="hide" onclick="tab(7)">메모</button>
     <button id="tb8" onclick="tab(8)">클리닉</button>
+    <button id="tb17" class="hide" onclick="tab(17)">프리소마</button>
     <button id="tb10" onclick="tab(10)">노하우</button>
     <button id="tb13" class="hide" onclick="tab(13)">경시</button>
     <button id="tb11" onclick="tab(11)">상담</button>
@@ -685,6 +704,8 @@ label{display:block;font-size:12px;color:var(--dim);font-weight:700;margin:10px 
       <select id="f_tea" onchange="applyFilter()"></select>
     </div>
     <div class="m" id="metrics"></div>
+    <button class="pgbtn" id="pg_btn" onclick="pgToggle()">📋 전체 반 진도 한눈에</button>
+    <div id="pg_box" class="hide"></div>
     <div id="cards"></div>
   </div>
 
@@ -879,6 +900,29 @@ label{display:block;font-size:12px;color:var(--dim);font-weight:700;margin:10px 
         <div id="x_roster"></div>
       </div>
     </div>
+  </div>
+
+  <!-- 프리소마 (2026-12-02 원장님) — 서버 teacher/Presoma.js. 이름만 등록, 4주 머문 뒤 정규반으로 이동, 출석만 -->
+  <div id="v17" class="hide">
+    <div class="card">
+      <h3>🌱 프리소마</h3>
+      <div class="dim">처음 온 아이가 4주 동안 머무는 반입니다. 이름만 등록하고 출석·결석만 적습니다. 4주가 지나면 [이동]으로 정규반(또는 퇴원)을 적어 끝내 주세요.</div>
+      <label>날짜</label><input id="ps_date" type="date" onchange="psLoad()">
+      <div id="ps_cls"></div>
+    </div>
+    <div id="ps_body" class="hide">
+      <div class="card" id="ps_list"></div>
+      <button id="ps_save" class="btn" onclick="psSave()">프리소마 출석 저장</button>
+      <div id="ps_msg"></div>
+      <div class="card" style="margin-top:12px">
+        <h3>이름 등록</h3>
+        <div class="dim">위 날짜가 시작일(1주차)이 됩니다. 여러 명은 줄을 바꿔 적어 주세요.</div>
+        <textarea id="ps_names" rows="3" placeholder="홍길동" style="margin-top:8px;width:100%"></textarea>
+        <button class="btn2" style="width:100%;margin-top:8px" onclick="psAdd()">등록</button>
+        <div id="ps_amsg"></div>
+      </div>
+    </div>
+    <div class="card" id="ps_moved"></div>
   </div>
 
   <!-- 경시 (반목록 '경시' 반) — 서버 teacher/Contest.js. 개별 진도: 학생마다 교재·쪽 / 기출 점수·틀린 번호 -->
@@ -1263,6 +1307,8 @@ function afterLogin(r){
   document.getElementById('tb16').classList.toggle('hide',!r.교수부장&&!r.키즈부장);   // 교수부장실: 교수부장(라니)·원장 (서버 canHead_) / 키즈부장실: 키즈부 팀장(에디, teacher/Kids.js)
   document.getElementById('tb16').textContent=r.교수부장?'교수부장실':'키즈부장실';
   document.getElementById('bj_kidsw').classList.toggle('hide',!r.교수부장);   // 원장·교수부장은 '키즈부만' 체크로 키즈부 목록
+  document.getElementById('tb17').classList.toggle('hide',!r.프리소마);   // 프리소마: 권한 all·키즈부 팀장·담당 선생님 (teacher/Presoma.js)
+  A.psD=null; A.psCls='';
   document.getElementById('tb12').classList.toggle('hide',!r.연산왕);   // 연산왕 기간 앞뒤 2주 (원장은 언제나)
   Array.prototype.forEach.call(document.querySelectorAll('#v9 > .card'),function(c){ c.classList.toggle('hide',!A.oFull&&c.id!=='o_meet'); });
   Array.prototype.forEach.call(document.querySelectorAll('.oonly'),function(c){ c.classList.toggle('hide',!A.oFull); });
@@ -1330,7 +1376,7 @@ function rDay(s){ s=String(s||'').slice(0,10); var d=new Date(s+'T00:00:00'); if
 function rChat(t, fromChip){
   var msgs=[];
   t.posts.forEach(function(x){
-    msgs.push({side:'l', at:String(x.작성일), text:x.내용, sub:Number(String(x.수업일).slice(5,7))+'/'+Number(String(x.수업일).slice(8,10))+' 수업'});
+    if(!x.학원) msgs.push({side:'l', at:String(x.작성일), text:x.내용, sub:Number(String(x.수업일).slice(5,7))+'/'+Number(String(x.수업일).slice(8,10))+' 수업'});
     if(x.답장) msgs.push({side:'r', at:String(x.답장일), text:x.답장, who:rWho(x.답장자)});
     else if(x.마침) msgs.push({side:'c', at:String(x.작성일)+'~', text:'상담 완료로 닫음 (답장 없음)'});
   });
@@ -1351,10 +1397,9 @@ function rChat(t, fromChip){
       (t.wait.length?'<button class="btn2" data-ra="close" data-k="'+key+'">상담 완료</button>':'')+
       (fromChip?'<button class="btn2" data-ra="fold">접기</button>':'')+'</span></div>'+
     '<div class="kbody">'+html+'</div>'+
-    (t.wait.length
-      ? '<div class="kin"><textarea maxlength="500" data-k="'+key+'" placeholder="학부모님께 보낼 답장을 입력하세요">'+esc(draft)+'</textarea>'+
-        '<button data-ra="send" data-k="'+key+'">전송</button></div>'
-      : '<div class="knone">답장할 새 글이 없습니다. 학부모님이 새 글을 남기면 여기서 답장합니다.</div>')+
+    // 답장 대기 글이 없어도 이어서 보낼 수 있음 (2026-12-11 원장님)
+    '<div class="kin"><textarea maxlength="500" data-k="'+key+'" placeholder="'+(t.wait.length?'학부모님께 보낼 답장을 입력하세요':'학부모님께 이어서 보낼 글을 입력하세요')+'">'+esc(draft)+'</textarea>'+
+      '<button data-ra="send" data-k="'+key+'">전송</button></div>'+
     '<div id="rm_'+key+'"></div></div>';
 }
 function drawReplies(){
@@ -1423,11 +1468,13 @@ function rClick(e){
   if(ra==='send'){
     var ta=b.parentNode.querySelector('textarea'), v=ta?ta.value.trim():'';
     if(!v)return err('rm_'+k,'답장을 입력해 주세요.');
+    b.disabled=true; b.textContent='보내는 중…';
+    var run=google.script.run.withSuccessHandler(function(list){ if(A.rDraft)delete A.rDraft[k]; done(list); })
+      .withFailureHandler(function(er){ b.textContent='전송'; fail(er); });
+    if(!t.wait.length){ run.followReply(A.tok,k,v); return; }   // 대기 글이 없으면 이어서 보내기
     // 가장 최근 대기 글에 답장으로 달고, 그 앞의 대기 글은 이 답장으로 함께 끝냄
     var last=t.wait[t.wait.length-1], older=t.wait.slice(0,-1).map(function(x){return x.id;});
-    b.disabled=true; b.textContent='보내는 중…';
-    google.script.run.withSuccessHandler(function(list){ if(A.rDraft)delete A.rDraft[k]; done(list); })
-      .withFailureHandler(function(er){ b.textContent='전송'; fail(er); }).answerReply(A.tok,last.id,v,older);
+    run.answerReply(A.tok,last.id,v,older);
   }
 }
 
@@ -1477,6 +1524,54 @@ function applyFilter(){
   kClasses();
   spClasses(tea);
   clsBoard('cards',list,'해당하는 반이 없습니다.');
+  if(A.pg&&!document.getElementById('pg_box').classList.contains('hide'))pgDraw();
+}
+
+// ─── 전체 반 진도 한눈에 ([반 현황] 맨 위 단추, 서버 progressBoard) — 학년 + 반이름으로 묶어
+//     "담당 : 라니 / D3-1 2단원 / 월 3시" 꼴. 지연 반은 노란 줄 + '지연' 글자
+function pgToggle(){
+  var bx=document.getElementById('pg_box'), bt=document.getElementById('pg_btn');
+  if(!bx.classList.contains('hide')){ bx.classList.add('hide'); bt.classList.remove('on'); return; }
+  bx.classList.remove('hide'); bt.classList.add('on');
+  bx.innerHTML='<div class="card dim">불러오는 중…</div>';
+  google.script.run.withSuccessHandler(function(L){ A.pg=L; pgDraw(); })
+    .withFailureHandler(function(e){ bx.innerHTML='<div class="msg e">'+esc(e.message||e)+'</div>'; }).progressBoard(A.tok);
+}
+function pgGrade(g){ g=String(g||'').trim(); var m;
+  if(/^\d$/.test(g))return '초'+g;
+  if((m=g.match(/^(\d+)K$/i)))return m[1]+'세';
+  if(g==='N')return '무학년';
+  return g; }
+function pgRank(g){ g=String(g||'').trim(); var m;
+  if((m=g.match(/^(\d+)K$/i)))return +m[1];
+  if(/^\d$/.test(g))return 10+(+g);
+  return 50; }
+function pgDays(d){ return C_DAYS.indexOf((String(d||'').match(/[월화수목금토일]/)||['기'])[0]); }
+function pgDraw(){
+  var bx=document.getElementById('pg_box'), L=A.pg||[];
+  var tea=(document.getElementById('f_tea')||{}).value||'';
+  L=L.filter(function(c){ return !tea||c.담당===tea; });
+  if(!L.length){ bx.innerHTML='<div class="card dim">보여 줄 반이 없습니다.</div>'; return; }
+  var g={}, keys=[];
+  L.forEach(function(c){ var k=pgGrade(c.학년)+' '+(c.반이름||c.레벨||'');
+    if(!g[k]){ g[k]={rank:pgRank(c.학년),lv:c.레벨||'',list:[]}; keys.push(k); } g[k].list.push(c); });
+  keys.sort(function(x,y){ return g[x].rank-g[y].rank||String(g[x].lv).localeCompare(String(g[y].lv))||x.localeCompare(y,'ko'); });
+  var late=L.filter(function(c){ return String(c.판정).indexOf('지연')===0; }).length;
+  var today=new Date(); today.setHours(0,0,0,0);
+  bx.innerHTML='<div class="dim" style="margin:0 2px 8px">반 '+L.length+'개'+(late?' · 지연 '+late+'개':'')+(tea?' · '+esc(tea)+' 선생님 반':'')+'</div>'+
+    keys.map(function(k){
+      return '<div class="card pgg"><h4>'+esc(k)+' <span class="dim">'+g[k].list.length+'반</span></h4>'+
+        g[k].list.sort(function(a,b){ return pgDays(a.요일)-pgDays(b.요일)||clsHour({start:a.시작})-clsHour({start:b.시작}); }).map(function(c){
+          var lt=String(c.판정).indexOf('지연')===0, ago='';
+          if(c.최근){ var d=new Date(c.최근.replace(/\./g,'-').slice(0,10)+'T00:00:00'); if(!isNaN(d)){ var n=Math.round((today-d)/864e5); ago=n<=0?'오늘':n+'일 전'; } }
+          var tm=c.시작+(/^\d+$/.test(String(c.시작))?'시':'');
+          return '<div class="pgr'+(lt?' late':'')+'">담당 : <b>'+esc(c.담당||'미정')+'</b> / '+
+            (c.교재?'<span class="bk">'+esc(c.교재)+'</span>'+(c.단원?' '+esc(c.단원):''):'<span style="color:#b42318;font-weight:800">교재 미입력</span>')+
+            ' / '+esc(c.요일)+' '+esc(tm)+
+            (lt?' <span class="cs late">'+esc(c.판정)+'</span>':'')+
+            '<div class="sub">'+[c.위치?'위치 '+esc(c.위치):'', c.최근?'마지막 진도 '+esc(c.최근.slice(5,10).replace('-','/'))+' ('+ago+')':'진도 기록 없음', c.다음?'다음 교재 '+esc(c.다음):''].filter(Boolean).join(' · ')+'</div></div>';
+        }).join('')+'</div>';
+    }).join('');
 }
 
 // 반 버튼판: 반 카드를 다 펼치지 않고 "초2카펠월5"(학년·반이름 앞 2글자·요일·시작 시) 버튼을 요일별 줄로 → 누르면 그 반 카드
@@ -1888,16 +1983,19 @@ function qHcVal(i){
 // ─── 오답 프린트 채점 (프린트마다 번호 칸 — 틀린 것만 눌러 X, 칸 아래 정답) — 경시기록 17열 '프린트'
 // 프린트 문항은 경시자료 시트 '오답프린트' (Claude가 학습지를 만들 때 넣음)
 function qPrHtml(i,L){
-  A.qP=A.qP||{}; A.qP[i]={L:L||[], on:{}, x:{}};
+  A.qP=A.qP||{}; A.qP[i]={L:L||[], on:{}, x:{}, s:{}, base:{}, today:{}};
+  // 지난번 채점에서 틀린 번호는 처음부터 빨강 (2026-12-16 원장님: 다시 열면 모두 초록이라 채점 안 한 줄 알았다)
+  // base = 처음 빨강 그대로의 모양 → 그대로 두고 저장하면 이번엔 기록하지 않음 (같은 날 원장님: 다시 카운트하지 않게)
+  (L||[]).forEach(function(p,k){ var x=A.qP[i].x[k]={}; if(p.지난X){ p.지난X.틀림.forEach(function(n){ x[n]=1; }); A.qP[i].base[k]=qPrKey(x); } });
   if(!L||!L.length)return '';
   return '<div class="lb">🖨️ 오답 프린트 채점 <span class="dim">(채점할 프린트를 누르고, 틀린 번호만 눌러 주세요)</span></div>'+
     L.map(function(p,k){
       var c=p.확인;
       return '<div class="qpr"><button class="qprh" id="qph'+i+'_'+k+'" onclick="qPrOn('+i+','+k+')">'+
           '🖨️ '+esc(p.제목||p.id)+' <span class="dim">· '+p.문항.length+'문항 · '+esc(String(p.날짜).slice(5).replace('-','/'))+' 나눠 줌</span>'+
-          (c?' <span class="qprd">'+esc(c.날짜.slice(5).replace('-','/'))+' 채점 · '+(c.틀림.length?'틀림 '+c.틀림.length:'모두 맞음')+'</span>':' <span class="qprn">채점 전</span>')+
+          (c?(c.안함?' <span class="qprs">'+esc(c.날짜.slice(5).replace('-','/'))+' 안 풀어 옴</span>':' <span class="qprd">'+esc(c.날짜.slice(5).replace('-','/'))+' 채점 · '+(c.틀림.length?'틀림 '+c.틀림.length+' ('+c.틀림.join(', ')+'번)':'모두 맞음')+'</span>'):' <span class="qprn">채점 전</span>')+
         '</button>'+
-        '<div class="hide" id="qpb'+i+'_'+k+'"><div class="qox qprx" id="qpx'+i+'_'+k+'"></div><div class="dim" id="qps'+i+'_'+k+'"></div></div></div>';
+        '<div class="hide" id="qpb'+i+'_'+k+'">'+(p.지난X&&p.지난X.틀림.length?'<div class="dim">빨강 = '+esc(p.지난X.날짜.slice(5).replace('-','/'))+' 채점 때 틀린 번호예요. 그대로 두면 이번에는 기록하지 않아요. 다시 채점했다면 맞힌 것은 눌러서 초록으로, 새로 틀린 것은 빨강으로 바꿔 주세요.</div>':'')+'<button class="qprk" id="qpk'+i+'_'+k+'" onclick="qPrSkip('+i+','+k+')">🚫 안 풀어 옴</button><div class="qox qprx" id="qpx'+i+'_'+k+'"></div><div class="dim" id="qps'+i+'_'+k+'"></div></div></div>';
     }).join('');
 }
 function qPrOn(i,k){
@@ -1907,17 +2005,26 @@ function qPrOn(i,k){
   qPrDraw(i,k);
 }
 function qPrDraw(i,k){
-  var P=A.qP[i], p=P.L[k], x=P.x[k]||{}, nx=0;
+  var P=A.qP[i], p=P.L[k], x=P.x[k]||{}, nx=0, sk=!!P.s[k];
+  document.getElementById('qpk'+i+'_'+k).classList.toggle('on',sk);
+  document.getElementById('qpx'+i+'_'+k).classList.toggle('off',sk);
   document.getElementById('qpx'+i+'_'+k).innerHTML=p.문항.map(function(q){
     if(x[q.n])nx++;
     return '<button class="'+(x[q.n]?'x':'')+'" title="'+esc(q.유형+(q.책?' · 책 '+q.책+'번':''))+'" onclick="qPrTog('+i+','+k+','+q.n+')">'+q.n+'<br><small>'+esc(q.답)+'</small></button>';
   }).join('');
-  document.getElementById('qps'+i+'_'+k).textContent=p.문항.length+'문항 중 '+(p.문항.length-nx)+'개 맞음'+(nx?' · 틀림 '+nx:'');
+  document.getElementById('qps'+i+'_'+k).textContent=sk?'안 풀어 옴으로 저장해요 (채점 안 함)':
+    qPrSame(P,k)?'지난번 채점 그대로예요 — 이번에는 기록하지 않아요':
+    p.문항.length+'문항 중 '+(p.문항.length-nx)+'개 맞음'+(nx?' · 틀림 '+nx:'');
 }
+function qPrKey(x){ return Object.keys(x||{}).sort().join(','); }
+// 지난 채점 빨강을 그대로 둔 프린트 (그날 저장한 것은 아님) → 저장하지 않음
+function qPrSame(P,k){ return !P.s[k]&&!P.today[k]&&P.base[k]!=null&&qPrKey(P.x[k])===P.base[k]; }
+// 안 풀어 옴 (2026-12-16 원장님: 열기만 하고 X가 없으면 '모두 맞음'과 구분이 안 됐다)
+function qPrSkip(i,k){ var P=A.qP[i]; P.s[k]=!P.s[k]; qPrDraw(i,k); }
 function qPrTog(i,k,n){ var x=A.qP[i].x[k]; if(x[n])delete x[n]; else x[n]=1; qPrDraw(i,k); }
 function qPrVal(i){
   var P=A.qP&&A.qP[i]; if(!P)return [];
-  return P.L.map(function(p,k){ return P.on[k]?{ id:p.id, wrong:Object.keys(P.x[k]||{}).join(', ') }:null; }).filter(Boolean);
+  return P.L.map(function(p,k){ return P.on[k]&&!qPrSame(P,k)?(P.s[k]?{ id:p.id, skip:1 }:{ id:p.id, wrong:Object.keys(P.x[k]||{}).join(', ') }):null; }).filter(Boolean);
 }
 // 저장한 날을 다시 열면: 과제 확인·채점한 프린트를 그대로
 function qPrFill(i,sv){
@@ -1926,10 +2033,10 @@ function qPrFill(i,sv){
   if(m){ var n=Q_HC.indexOf(m[1]); if(n>=0)qHc(i,n); document.getElementById('qhm'+i).value=m[2]||''; }
   var P=A.qP[i];
   String(sv.프린트||'').split(';').forEach(function(t){
-    var mm=t.match(/^\s*(.+?):\s*(모두 맞음|X\s*([\d,\s-]+))\s*$/); if(!mm)return;
+    var mm=t.match(/^\s*(.+?):\s*(모두 맞음|안 풀어 옴|X\s*([\d,\s-]+))\s*$/); if(!mm)return;
     P.L.forEach(function(p,k){
       if(p.id!==mm[1])return;
-      P.x[k]={}; qNums(mm[3]).forEach(function(n){ P.x[k][n]=1; });
+      P.x[k]={}; P.s[k]=mm[2]==='안 풀어 옴'; P.today[k]=1; qNums(mm[3]).forEach(function(n){ P.x[k][n]=1; });
       qPrOn(i,k);
     });
   });
@@ -2495,11 +2602,11 @@ function missWarn(list){
 }
 function tab(n){
   A.tab=n;
-  for(var i=1;i<=16;i++){
+  for(var i=1;i<=17;i++){
     document.getElementById('v'+i).classList.toggle('hide',i!==n);
     document.getElementById('tb'+i).classList.toggle('on',i===n);
   }
-   document.getElementById('bar').classList.toggle('hide',n===1||n===5||n===7||n===9||n===10||n===11||n===12||n===13||n===14||n===15||n===16||(n===8&&!A.me.권한.출결));
+   document.getElementById('bar').classList.toggle('hide',n===1||n===5||n===7||n===9||n===10||n===11||n===12||n===13||n===14||n===15||n===16||n===17||(n===8&&!A.me.권한.출결));
   var t={2:'진도 저장',3:'출결 저장',4:'평가 저장',6:'원생 등록',8:'클리닉 저장'}[n];
   if(t)document.getElementById('save').textContent=t;
   if(n===5)vyMonths();
@@ -2512,6 +2619,7 @@ function tab(n){
   if(n===14&&A.hYm===undefined)hLoad();
   if(n===15)sgOpen();
   if(n===16)bjLoad();
+  if(n===17)psOpen();
   // 진도·출결·평가·클리닉 탭을 누르면 날짜를 오늘로 (다른 날짜가 남아 있으면 오늘 기록으로 다시 불러옴)
   var t=oToday();
   if(n===2&&document.getElementById('p_date').value!==t&&document.getElementById('p_cls').value)pClass();
@@ -2713,7 +2821,7 @@ function drawAtt(code,date){
   }).withFailureHandler(function(e){err('a_msg',e.message||e);}).students(A.tok,code,date);   // 그 날짜에 이미 퇴원한 학생은 빠짐
 }
 
-// 소마쿠폰 현황: 매달 15일~28일(셋째·넷째 주)에만 버튼이 켜짐, 숫자만 적으면 저장
+// 소마쿠폰 현황: 언제든 버튼이 켜짐(2026-12-17 원장님), 숫자만 적으면 이번 달 값으로 저장
 function loadCoupons(code){
   A.cp=null; A.cpCode=code;
   google.script.run.withSuccessHandler(function(d){
@@ -4426,6 +4534,107 @@ function ncSave(){
     b.textContent=lab; ok('nc_msg',r.message+(edit?'':' 이제 학생을 넣을 수 있어요.'));
     ncReset(); ncClose(); load();   // 반 목록 새로
   }).withFailureHandler(function(e){ b.textContent=lab; b.disabled=false; err('nc_msg',e.message||e); })[edit?'updateClass':'createClass'](A.tok,p);
+}
+
+// ─── 프리소마 (teacher/Presoma.js) — 반마다 이름만, 4주차까지, 출석·결석
+function psOpen(){
+  var d=document.getElementById('ps_date');
+  if(!d.value)d.value=oToday();
+  psLoad();
+}
+function psLoad(){
+  var date=document.getElementById('ps_date').value||oToday();
+  document.getElementById('ps_cls').innerHTML='<div class="dim" style="margin-top:8px">불러오는 중…</div>';
+  google.script.run.withSuccessHandler(function(d){
+    if(date!==document.getElementById('ps_date').value)return;
+    A.psD=d;
+    var cs=d.classes;
+    if(!A.psCls||!cs.some(function(c){return c.반===A.psCls;})){
+      var wd=C_DAYS[(new Date(date+'T00:00:00').getDay()+6)%7];
+      var t=cs.filter(function(c){return c.요일.indexOf(wd)>=0&&c.담당===A.me.담당;})[0]||cs.filter(function(c){return c.요일.indexOf(wd)>=0;})[0]||cs[0];
+      A.psCls=t?t.반:'';
+    }
+    psDraw();
+  }).withFailureHandler(function(e){ err('ps_cls',e.message||e); }).psLoad(A.tok,date);
+}
+function psPick(c){ A.psCls=c; document.getElementById('ps_msg').innerHTML=''; psDraw(); }
+function psWeek(s,W){
+  return s.week>W?'<span class="psw over">'+W+'주 지남 · 이동할 때</span>'
+    :s.week===W?'<span class="psw last">'+W+'주차 · 마지막 주</span>':'<span class="psw">'+s.week+'주차</span>';
+}
+function psMd(d){ return esc(String(d||'').slice(5).replace('-','/')); }
+function psDraw(){
+  var d=A.psD, W=d.weeks;
+  document.getElementById('ps_cls').innerHTML=d.classes.length?'<div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:10px">'+
+    d.classes.map(function(c){
+      return '<button class="cbb'+(c.반===A.psCls?' on':'')+'" onclick="psPick(\''+esc(c.반)+'\')">'+esc(c.반)+
+        (c.요일?' · '+esc(c.요일)+' '+esc(c.시간)+(/^\d+$/.test(c.시간)?'시':''):'')+(c.담당?' · '+esc(c.담당):'')+' ('+c.students.length+')</button>';
+    }).join('')+'</div>':'<div class="dim" style="margin-top:8px">볼 수 있는 프리소마 반이 없습니다.</div>';
+  var c=psCur();
+  document.getElementById('ps_body').classList.toggle('hide',!c);
+  if(c){
+    var L=c.students;
+    document.getElementById('ps_list').innerHTML='<h3>'+esc(c.반)+(c.요일?' <span class="dim">'+esc(c.요일)+' '+esc(c.시간)+(c.담당?' · '+esc(c.담당):'')+'</span>':'')+'</h3>'+
+      (L.length?L.map(function(s,i){
+        var on=s.today||'출석';
+        return '<div class="stu"><div class="sn">'+esc(s.name)+psWeek(s,W)+
+            ' <span class="dim" style="font-weight:400">'+psMd(s.start)+' 시작 · 출석 '+s.출석+' · 결석 '+s.결석+(s.today?' · 이 날짜 저장됨':'')+'</span></div>'+
+          '<div class="seg"><button id="psy'+i+'" class="'+(on==='출석'?'on':'')+'" onclick="psAtt('+i+',1)">출석</button><button id="psn'+i+'" class="ab'+(on==='결석'?' on':'')+'" onclick="psAtt('+i+',0)">결석</button></div>'+
+          '<div class="psx"><button class="btn2" onclick="psMove('+i+')">'+(s.week>=W?'➡️ ':'')+'이동</button>'+
+            (s.기록?'':'<button class="btn2" onclick="psDel('+i+')">지우기</button>')+'</div></div>';
+      }).join(''):'<div class="dim">이 날짜에 이 반 학생이 없습니다. 아래에서 이름을 등록해 주세요.</div>');
+    document.getElementById('ps_save').classList.toggle('hide',!L.length||!A.me.권한.출결);
+  }
+  var M=d.moved;
+  document.getElementById('ps_moved').innerHTML='<h3>최근 이동한 학생</h3>'+(M.length?M.map(function(s){
+    return '<div class="stu"><div class="sn">'+esc(s.name)+' <span class="dim" style="font-weight:400">'+esc(s.반)+' · '+psMd(s.start)+' ~ '+psMd(s.end)+
+      ' · 출석 '+s.출석+'</span></div><div>➡️ '+esc(s.to)+' <button class="btn2" style="padding:4px 8px;font-size:12px;margin-left:6px" onclick="psUnmove(\''+esc(s.반)+'\',\''+esc(s.name)+'\',\''+esc(s.end)+'\')">되돌리기</button></div></div>';
+  }).join(''):'<div class="dim">최근 60일 안에 이동한 학생이 없습니다.</div>');
+}
+function psAtt(i,y){
+  document.getElementById('psy'+i).classList.toggle('on',!!y);
+  document.getElementById('psn'+i).classList.toggle('on',!y);
+}
+function psCur(){ return A.psD?A.psD.classes.filter(function(x){return x.반===A.psCls;})[0]:null; }
+function psSave(){
+  var c=psCur(); if(!c)return;
+  var b=document.getElementById('ps_save'), date=document.getElementById('ps_date').value;
+  var list=c.students.map(function(s,i){
+    return {name:s.name, att:document.getElementById('psy'+i).classList.contains('on')?'출석':document.getElementById('psn'+i).classList.contains('on')?'결석':''};
+  });
+  b.disabled=true;
+  google.script.run.withSuccessHandler(function(r){
+    b.disabled=false; ok('ps_msg',r.saved+'명 저장했습니다.'); psLoad();
+  }).withFailureHandler(function(e){ b.disabled=false; err('ps_msg',e.message||e); }).psSave(A.tok,c.반,date,list);
+}
+function psAdd(){
+  var c=psCur(); if(!c)return;
+  var t=document.getElementById('ps_names'), v=t.value.trim();
+  if(!v)return err('ps_amsg','이름을 적어 주세요.');
+  google.script.run.withSuccessHandler(function(r){
+    t.value='';
+    ok('ps_amsg',r.added+'명 등록했습니다.'+(r.dup.length?' (이미 있음: '+r.dup.join(', ')+')':''));
+    psLoad();
+  }).withFailureHandler(function(e){ err('ps_amsg',e.message||e); }).psAdd(A.tok,c.반,v,document.getElementById('ps_date').value);
+}
+function psMove(i){
+  var c=psCur(), s=c.students[i], date=document.getElementById('ps_date').value;
+  var to=prompt(s.name+' 학생이 어디로 가나요?\n(예: 7세시리월3, 퇴원)\n\n'+date+'까지 프리소마로 남습니다.');
+  if(to==null)return;
+  to=to.trim(); if(!to)return;
+  google.script.run.withSuccessHandler(function(){ ok('ps_msg',s.name+' → '+to); psLoad(); })
+    .withFailureHandler(function(e){ err('ps_msg',e.message||e); }).psMove(A.tok,c.반,s.name,to,date);
+}
+function psDel(i){
+  var c=psCur(), s=c.students[i];
+  if(!confirm(s.name+' 학생을 명단에서 지울까요? (잘못 넣었을 때만)'))return;
+  google.script.run.withSuccessHandler(function(){ psLoad(); })
+    .withFailureHandler(function(e){ err('ps_msg',e.message||e); }).psDel(A.tok,c.반,s.name);
+}
+function psUnmove(cls,name,end){
+  if(!confirm(name+' 학생의 이동을 되돌릴까요?'))return;
+  google.script.run.withSuccessHandler(function(){ psLoad(); })
+    .withFailureHandler(function(e){ alert(e.message||e); }).psUnmove(A.tok,cls,name,end);
 }
 
 function err(id,m){
