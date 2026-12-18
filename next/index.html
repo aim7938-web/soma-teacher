@@ -2855,8 +2855,9 @@ function fmStarLoad(code,date){
 function fmStarDraw(i){
   var box=document.getElementById('fs'+i), d=A.fm&&A.fm.v, s=(A.students||[])[i];
   if(!box||!d||!s)return;
-  box.classList.toggle('hide',!d.열림);
-  if(!d.열림)return;
+  var on=d.열림||(d.시험||[]).indexOf(s.name)>=0;   // 시험 학생은 1월 4일 전에도
+  box.classList.toggle('hide',!on);
+  if(!on)return;
   var v=d.값[s.name], h='<span class="lb">⭐ 별 주기 <small>(우리 반 농장)</small></span>';
   for(var n=0;n<=d.최대;n++) h+='<button class="fsb'+(v===n?' on':'')+'" onclick="fmStar('+i+','+n+',this)">'+(n?'⭐'.repeat(n):'0')+'</button>';
   box.innerHTML=h;
