@@ -41,7 +41,20 @@
   .crown{font-size:.9em;filter:drop-shadow(0 .2vh .3vh rgba(180,120,0,.35))}
   .crown small{font-size:.55em;color:#b07a00}
   .pic{flex:1;min-height:0;display:flex;justify-content:center}
-  .pic svg{height:100%;width:auto;display:block}
+  .pic svg{width:100%;height:auto;display:block}
+  .isle{position:relative;height:100%;aspect-ratio:480/400;max-width:100%;container-type:inline-size}
+  .fmo{position:absolute;transform:translate(-50%,-85%);line-height:1;pointer-events:none;filter:drop-shadow(0 .6cqw .5cqw rgba(40,60,30,.35))}
+  .fmo.live{animation:fmBob 2.4s ease-in-out infinite}.fmo.tree{transform:translate(-50%,-92%)}
+  .fmo.dec{animation:fmSway 4s ease-in-out infinite}.fmo.grow{animation:fmBob 3s ease-in-out infinite}
+  .fmsoil{position:absolute;width:12cqw;height:5cqw;transform:translate(-50%,-50%);background:radial-gradient(#8a5a34,#6a4024);border-radius:50%}
+  @keyframes fmBob{0%,100%{margin-top:0}50%{margin-top:-1.2cqw}}
+  @keyframes fmSway{0%,100%{rotate:-3deg}50%{rotate:3deg}}
+  /* 선생님이 별을 주면 그 섬에 별이 쏟아짐 */
+  .rain{position:absolute;top:-8%;pointer-events:none;animation:fall 2.6s ease-in forwards;z-index:3}
+  @keyframes fall{0%{transform:translateY(0) rotate(0);opacity:1}85%{opacity:1}100%{transform:translateY(105cqh) rotate(320deg);opacity:0}}
+  .card{container-type:size}
+  .plus{position:absolute;right:4%;top:12%;font-weight:900;color:#d99a12;font-size:6cqw;animation:pop 3s ease-out forwards;z-index:4}
+  @keyframes pop{0%{transform:scale(.3);opacity:0}15%{transform:scale(1.2);opacity:1}80%{opacity:1}100%{transform:translateY(-4cqh);opacity:0}}
   .foot{padding:.4vh 1vw 1vh;font-weight:700;color:#4a7a55;text-align:center}
   .note{position:fixed;left:0;right:0;bottom:.8vh;text-align:center;font-size:1.8vh;color:#5a6780}
 </style></head><body>
@@ -70,7 +83,7 @@
       <button class="btn" id="fFull" type="button">⛶ 크게</button>
       <button class="btn" id="fBack" type="button">반 바꾸기</button></div></div>
   <div class="grid" id="fGrid"></div>
-  <div class="note">🌱 농장은 2027년 1월 첫 수업부터 자라요</div>
+  <div class="note" id="fNote">🌱 농장은 2027년 1월 첫 수업부터 자라요</div>
 </section>
 
 <script>
@@ -253,12 +266,30 @@ let showAll = false;
 $('cAll').onclick = () => { showAll = !showAll; loadClasses(); };
 $('cDays').onclick = e => { const b = e.target.closest('[data-code]'); if (b) openFarm(b.dataset.code); };
 
+// 섬 위 그림 (학부모 앱 · 칠판 같게): 꾸미기(위치 'x,y' %) · 섬에 사는 것 · 키우는 것
+var FM_SLOT=[[32,40],[68,40],[50,26],[50,64],[24,52],[76,52],[38,24],[62,24],[36,62],[64,62],[28,32],[72,32],[44,72],[56,72],[16,46],[84,46],[50,16],[40,50],[60,50],[50,38]];
+function fmGrow(k){
+  var st=Math.min(2,k.출석||0), em=k.종류==='동물'?['🥚','🐣',k.그림]:k.종류==='과일나무'?['🌱','🌿','🌳']:['🌱','🌿',k.그림];
+  return {em:em[st], size:[5,6.5,8][st]};
+}
+function fmItems(F,decAttr){
+  var h='', used=0, slot=function(){ return FM_SLOT[(used++)%FM_SLOT.length]; };
+  var at=function(p,em,cls,size,extra){ return '<span class="fmo '+(cls||'')+'" style="left:'+p[0]+'%;top:'+p[1]+'%;font-size:'+size+'cqw" '+(extra||'')+'>'+em+'</span>'; };
+  (F.산다||[]).forEach(function(x){ var em=typeof x==='string'?x:x.그림; h+=at(slot(),em,em==='🌳'?'tree':'live',em==='🌳'?11:8); });
+  (F.꾸미기||[]).forEach(function(d,i){
+    var p=/^\d+,\d+$/.test(d.위치||'')?d.위치.split(',').map(Number):slot();
+    h+=at(p,d.그림,'dec',9,decAttr?decAttr(d,i):'');
+  });
+  if(F.키움){ var g=fmGrow(F.키움); h+='<span class="fmsoil" style="left:50%;top:47%"></span>'+at([50,47],g.em,'grow',g.size); }
+  return h;
+}
+
 // ── 우리 반 농장
-let cur = '', timer = 0;
+let cur = '', timer = 0, prevStar = null;
 function openFarm(code) {
   cur = code; localStorage.setItem(LAST, code); show('sFarm');
   $('fGrid').innerHTML = '<div class="muted">불러오는 중…</div>';
-  drawFarm(); clearInterval(timer); timer = setInterval(drawFarm, 60000);
+  prevStar = null; drawFarm(); clearInterval(timer); timer = setInterval(drawFarm, 20000);
 }
 function drawFarm() {
   call('boardFarm', tok(), cur).then(r => {
@@ -273,10 +304,35 @@ function drawFarm() {
     $('fGrid').style.gridTemplateColumns = `repeat(${best},1fr)`;
     $('fGrid').style.gridTemplateRows = `repeat(${rows},1fr)`;
     const fs = Math.max(16, Math.min(40, H / rows * .09));
-    $('fGrid').innerHTML = r.학생.map(k => `<div class="card"><div class="name" style="font-size:${fs}px">${esc(k.이름)}${k.왕관 ? ` <span class="crown" title="연산왕 달성">👑${k.왕관 > 1 ? '<small>×' + k.왕관 + '</small>' : ''}</span>` : ''}</div>
-      <div class="pic"><svg viewBox="20 30 480 400">${island(0)}</svg></div>
-      <div class="foot" style="font-size:${fs * .55}px">🌱 씨앗을 기다려요</div></div>`).join('') || '<div class="muted">이 반에 학생이 없습니다.</div>';
+    $('fNote').hidden = r.오늘 >= r.시작;
+    const first = !prevStar, next = {};
+    $('fGrid').innerHTML = r.학생.map((k, i) => {
+      const F = k.농장 || {}, g = F.키움;
+      next[k.이름] = F.별모음 || 0;
+      const foot = (F.이름표 ? '🏷️ ' + esc(F.이름표) + ' · ' : '') + (g ? `${g.그림} ${'●'.repeat(g.출석)}${'○'.repeat(g.필요 - g.출석)}` : (F.수확수 ? '🌱 다음 씨앗을 기다려요' : '🌱 씨앗을 기다려요'));
+      return `<div class="card" id="fc${i}"><div class="name" style="font-size:${fs}px">${esc(k.이름)}${k.왕관 ? ' <span class="crown" title="연산왕 달성">👑</span>' : ''}</div>
+      <div class="pic"><div class="isle"><svg viewBox="20 30 480 400">${island(0)}</svg>${fmItems(F)}</div></div>
+      <div class="foot" style="font-size:${fs * .55}px">${foot}</div></div>`;
+    }).join('') || '<div class="muted">이 반에 학생이 없습니다.</div>';
+    // 별 쏟아지기: 지난번보다 별이 늘어난 섬 (처음 열 때는 오늘 받은 별)
+    r.학생.forEach((k, i) => {
+      const now = next[k.이름], add = first ? ((k.농장 || {}).오늘별 || 0) : now - (prevStar[k.이름] ?? now);
+      if (add > 0) rain($('fc' + i), add);
+    });
+    prevStar = next;
   }).catch(e => { if (!lost(e)) $('fGrid').innerHTML = `<div class="err">${esc(e.message)}</div>`; });
+}
+function rain(card, n) {
+  if (!card) return;
+  for (let j = 0; j < Math.min(30, n * 6); j++) {
+    const e = document.createElement('span');
+    e.className = 'rain'; e.textContent = '⭐';
+    e.style.left = (5 + Math.random() * 85) + '%';
+    e.style.fontSize = (5 + Math.random() * 5) + 'cqw';
+    e.style.animationDelay = (Math.random() * 1.4) + 's';
+    card.appendChild(e); setTimeout(() => e.remove(), 4500);
+  }
+  const p = document.createElement('div'); p.className = 'plus'; p.textContent = '⭐+' + n; card.appendChild(p); setTimeout(() => p.remove(), 3200);
 }
 $('fBack').onclick = () => { clearInterval(timer); loadClasses(); };
 addEventListener('resize', () => { if (cur && $('sFarm').classList.contains('on')) drawFarm(); });
