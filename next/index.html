@@ -349,6 +349,15 @@ label{display:block;font-size:12px;color:var(--dim);font-weight:700;margin:10px 
 /* 전체 반 진도 한눈에 (학년 + 반이름 묶음) */
 .pgbtn{width:100%;min-height:44px;margin:0 0 10px;border:1px solid var(--pri);background:#fff;color:var(--pri);font-weight:800;font-size:14px;border-radius:10px}
 .pgbtn.on{background:var(--pri);color:#fff}
+.fmstar{margin:6px 0 2px;display:flex;align-items:center;gap:6px;flex-wrap:wrap}.fmstar .lb{margin:0}
+.fsb{border:1px solid #e6cf7a;background:#fffaf0;border-radius:8px;padding:6px 10px;font-size:14px;min-width:44px}.fsb.on{background:#ffd54a;border-color:#d9a400;font-weight:800}
+.fmov{position:fixed;inset:0;background:rgba(20,30,50,.45);z-index:60;display:flex;align-items:flex-start;justify-content:center;padding:6vh 10px;overflow:auto}
+.fmbox{background:#fff;border-radius:14px;padding:14px;width:min(520px,100%)}
+.fmhd{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;font-size:16px}
+.fmrow{display:flex;gap:6px;margin-bottom:10px}.fmrow input{flex:1}
+.fmname{font-weight:800;font-size:16px;margin:4px 0 8px}.fmname .dim{font-weight:600;font-size:13px}
+.fmsec{font-weight:800;margin:12px 0 6px;color:#3f8f4f}
+.fmline{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid #eef1f5}
 .pgg{padding:10px 12px}
 .pgg>h4{margin:0 0 6px;font-size:15px}
 .pgr{padding:7px 0;border-top:1px dashed #e6eaef;font-size:13px;line-height:1.55}
@@ -707,6 +716,7 @@ label{display:block;font-size:12px;color:var(--dim);font-weight:700;margin:10px 
     <button class="pgbtn" id="pg_btn" onclick="pgToggle()">📋 전체 반 진도 한눈에</button>
     <div id="pg_box" class="hide"></div>
     <button class="pgbtn" onclick="farmOpen()">🌱 우리 반 농장 (전자칠판 화면)</button>
+    <button class="pgbtn hide" id="fm_deskbtn" onclick="fmDeskOpen()">🧺 농장 데스크 (수확 팔기 · 종이 쿠폰)</button>
     <div id="cards"></div>
   </div>
 
@@ -1290,6 +1300,7 @@ function askPush(){ try{ if(window.top!==window)window.top.postMessage({soma:'ne
 
 function afterLogin(r){
   A.me=r;
+  var fdb=document.getElementById('fm_deskbtn'); if(fdb)fdb.classList.toggle('hide',!(r.권한&&r.권한.원생));   // 🧺 농장 데스크: 원장·교수부장·데스크
   A.logs={}; google.script.run.withSuccessHandler(function(m){ A.logs=m||{}; }).logUrls(r.token||A.tok);   // 이름 옆 [📘 배움일지]
   A.sgm={}; sgMarkLoad();   // 이름 옆 2027 수강신청 표시
   askPush();
@@ -2813,6 +2824,7 @@ function drawAtt(code,date){
       ' <button class="cpb" id="cp'+i+'" disabled onclick="cpEdit('+i+')">🎟️ 소마쿠폰 현황</button></div>'+
       '<div class="seg"><button id="y'+i+'" class="on" onclick="att('+i+',1)">출석</button>'+
       '<button id="n'+i+'" class="ab" onclick="att('+i+',0)">결석</button></div>'+
+      '<div class="fmstar hide" id="fs'+i+'"></div>'+
       '<div id="rs'+i+'" class="hide"><div class="lb">결석 사유</div>'+
       '<select id="rv'+i+'"><option>개인 사정</option><option>질병</option>'+
       '<option>학교 행사</option><option>가족 행사</option><option>학원 사정</option>'+
@@ -2827,7 +2839,71 @@ function drawAtt(code,date){
     sgMarkSum(); sgMarkLoad();   // 신청은 실시간으로 바뀌니 열 때마다 새로
     fillSaved(code,date);
     loadCoupons(code);
+    fmStarLoad(code,date);
   }).withFailureHandler(function(e){err('a_msg',e.message||e);}).students(A.tok,code,date);   // 그 날짜에 이미 퇴원한 학생은 빠짐
+}
+
+// ⭐ 우리 반 농장 별 주기 (2026-12-18 원장님, teacher/Farm.js) — 누르면 바로 저장, 칠판에 별이 쏟아짐
+function fmStarLoad(code,date){
+  A.fm={code:code,date:date,v:null};
+  if(!date)return;
+  google.script.run.withSuccessHandler(function(d){
+    if(!A.fm||A.fm.code!==code||A.fm.date!==date)return;
+    A.fm.v=d; (A.students||[]).forEach(function(s,i){fmStarDraw(i);});
+  }).withFailureHandler(function(){}).farmStars(A.tok,code,date);
+}
+function fmStarDraw(i){
+  var box=document.getElementById('fs'+i), d=A.fm&&A.fm.v, s=(A.students||[])[i];
+  if(!box||!d||!s)return;
+  box.classList.toggle('hide',!d.열림);
+  if(!d.열림)return;
+  var v=d.값[s.name], h='<span class="lb">⭐ 별 주기 <small>(우리 반 농장)</small></span>';
+  for(var n=0;n<=d.최대;n++) h+='<button class="fsb'+(v===n?' on':'')+'" onclick="fmStar('+i+','+n+',this)">'+(n?'⭐'.repeat(n):'0')+'</button>';
+  box.innerHTML=h;
+}
+function fmStar(i,n,b){
+  var s=A.students[i], f=A.fm; if(!s||!f)return;
+  b.disabled=true;
+  google.script.run.withSuccessHandler(function(d){ f.v=d; fmStarDraw(i); })
+    .withFailureHandler(function(e){ b.disabled=false; alert(e.message||e); }).farmStar(A.tok,f.code,f.date,s.name,n);
+}
+// 🧺 농장 데스크: 학생 찾기 → 창고 수확 [팔기 🎟️3] · [종이 쿠폰 주기]
+function fmDeskOpen(){
+  var w=document.getElementById('fmdesk');
+  if(!w){ w=document.createElement('div'); w.id='fmdesk'; w.className='fmov'; document.body.appendChild(w); }
+  w.innerHTML='<div class="fmbox"><div class="fmhd"><b>🧺 농장 데스크</b><button class="btn2" onclick="fmDeskClose()">닫기</button></div>'+
+    '<div class="fmrow"><input id="fmq" placeholder="학생 이름" onkeydown="if(event.key===\'Enter\')fmDeskFind()"><button class="btn2 pri" onclick="fmDeskFind()">찾기</button></div>'+
+    '<div id="fmres" class="dim">학생 이름을 적고 [찾기]를 눌러 주세요.</div></div>';
+  w.classList.remove('hide'); document.getElementById('fmq').focus();
+}
+function fmDeskClose(){ var w=document.getElementById('fmdesk'); if(w)w.classList.add('hide'); }
+function fmDeskFind(q){
+  q=q||document.getElementById('fmq').value.trim(); if(!q)return;
+  var box=document.getElementById('fmres'); box.innerHTML='불러오는 중…';
+  google.script.run.withSuccessHandler(fmDeskDraw).withFailureHandler(function(e){box.innerHTML='<span class="err">'+esc(e.message||e)+'</span>';}).farmDesk(A.tok,q);
+}
+function fmDeskDraw(r){
+  var box=document.getElementById('fmres');
+  if(r.없음){ box.innerHTML='찾는 학생이 없습니다.'; return; }
+  if(!r.이름){ box.innerHTML='<div class="dim">누구인가요?</div>'+r.고르기.map(function(n){ return '<button class="btn2" onclick="fmDeskFind(\''+esc(n).replace(/'/g,"\\'")+'\')">'+esc(n)+'</button> '; }).join(''); return; }
+  var F=r.농장, nm=esc(r.이름).replace(/'/g,"\\'");
+  var h='<div class="fmname">'+esc(r.이름)+' <span class="dim">❤️ '+F.하트+' · ⭐ '+F.별+' · 수확 '+F.수확수+'번'+(F.키움?' · 키우는 중 '+F.키움.그림+' '+F.키움.출석+'/'+F.키움.필요:'')+'</span></div>'+
+    '<div class="fmsec">🧺 창고 (팔면 하나에 🎟️ 3장)</div>'+
+    (F.창고.length?F.창고.map(function(x){ return '<div class="fmline"><span>'+esc(x.이름)+' <small class="dim">'+esc(x.날짜.slice(5))+' 수확</small></span><button class="btn2 pri" onclick="fmSell(\''+nm+'\',\''+x.key+'\',this)">팔기 🎟️3</button></div>'; }).join('')
+      :'<div class="dim">팔 수확물이 없어요.</div>')+
+    '<div class="fmsec">🎟️ 쿠폰 통장 <b>'+F.쿠폰+'장</b> <small class="dim">(지금까지 '+F.받은쿠폰+'장)</small></div>'+
+    (F.쿠폰?'<div class="fmline"><span>종이 쿠폰으로 바꿔 주기</span><button class="btn2 pri" onclick="fmPaper(\''+nm+'\','+F.쿠폰+')">종이 쿠폰 주기</button></div><div class="dim" style="font-size:12px">통장에서 빠져요. 종이 쿠폰은 잃어버리면 다시 주지 않아요.</div>':'');
+  box.innerHTML=h;
+}
+function fmSell(name,key,b){
+  if(!confirm(name+' 학생 수확물을 사고 쿠폰 3장을 통장에 넣을까요?'))return;
+  b.disabled=true;
+  google.script.run.withSuccessHandler(fmDeskDraw).withFailureHandler(function(e){b.disabled=false;alert(e.message||e);}).farmSell(A.tok,name,key);
+}
+function fmPaper(name,max){
+  var n=prompt(name+' 학생에게 종이 쿠폰 몇 장을 줄까요? (통장 '+max+'장)',max); if(n===null)return;
+  n=Number(String(n).trim()); if(!(n>=1&&n<=max&&Math.round(n)===n)){alert('1~'+max+' 사이 숫자로 적어 주세요.');return;}
+  google.script.run.withSuccessHandler(function(r){ fmDeskDraw(r); alert('종이 쿠폰 '+n+'장을 주세요.'); }).withFailureHandler(function(e){alert(e.message||e);}).farmPaper(A.tok,name,n);
 }
 
 // 소마쿠폰 현황: 언제든 버튼이 켜짐(2026-12-17 원장님), 숫자만 적으면 이번 달 값으로 저장
