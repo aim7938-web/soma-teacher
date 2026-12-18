@@ -232,7 +232,7 @@ $('rGo').onclick = () => {
 function loadClasses() {
   show('sCls');
   call('boardClasses', tok()).then(r => {
-    $('cBoard').textContent = '📺 ' + r.칠판;
+    $('cBoard').textContent = r.칠판 ? '📺 ' + r.칠판 : '';
     const today = DAYS[(new Date(r.오늘 + 'T00:00:00').getDay() + 6) % 7];
     const order = DAYS.slice(DAYS.indexOf(today)).concat(DAYS.slice(0, DAYS.indexOf(today)));
     const last = localStorage.getItem(LAST);
@@ -280,5 +280,5 @@ $('cFull').onclick = full; $('fFull').onclick = full;
 let wl = null; const awake = () => { if (navigator.wakeLock && document.visibilityState === 'visible') navigator.wakeLock.request('screen').then(w => { wl = w; }).catch(() => {}); };
 document.addEventListener('visibilitychange', awake); awake();
 
-if (tok()) loadClasses(); else show('sReg');
+loadClasses();   // 2026-12-18 원장님: 등록 없이 바로
 </script></body></html>
