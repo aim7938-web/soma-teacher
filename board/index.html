@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8">
+<meta name="robots" content="noindex">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>우리 반 농장</title>
+<!-- 전자칠판 '우리 반 농장' (2026-12-18 원장님). 서버 teacher/Board.js (boardRegister·boardClasses·boardFarm).
+     섬 그림은 guide/reward_2027_mockup.html의 island()와 같음. 선생님 앱 메뉴는 없음 — 칠판에서 아이들이 다른 화면을 열 수 없게. -->
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%}
+  body{font-family:"Malgun Gothic","Apple SD Gothic Neo","Noto Sans KR",sans-serif;color:#22304a;
+    background:linear-gradient(#bfe6ff,#e9f7ff 55%,#f3fbe9);overflow:hidden;-webkit-user-select:none;user-select:none}
+  .scr{display:none;height:100vh;padding:2.2vh 2.2vw;flex-direction:column}
+  .scr.on{display:flex}
+  h1{font-size:4.2vh;letter-spacing:-1px}
+  .muted{color:#5a6780}
+  .tools{display:flex;gap:1vw;align-items:center}
+  .btn{border:0;border-radius:2vh;background:#fff;color:#22304a;font:inherit;font-size:2.2vh;font-weight:700;padding:1.1vh 1.6vw;box-shadow:0 .4vh 1.2vh rgba(30,60,100,.13);cursor:pointer}
+  .btn.go{background:#3f8f4f;color:#fff}
+  /* 등록 */
+  .reg{margin:auto;background:#fff;border-radius:3vh;padding:4vh 4vw;box-shadow:0 .6vh 2vh rgba(30,60,100,.15);width:min(640px,90vw);display:flex;flex-direction:column;gap:2vh;font-size:2.4vh}
+  .reg input{font:inherit;font-size:2.8vh;padding:1.4vh 1.2vw;border:2px solid #d5dde8;border-radius:1.6vh}
+  .err{color:#c0392b;font-weight:700;min-height:3vh}
+  /* 반 고르기 */
+  .head{display:flex;align-items:center;justify-content:space-between;margin-bottom:1.8vh;gap:2vw}
+  .days{flex:1;overflow:auto;display:flex;flex-direction:column;gap:1.4vh}
+  .day{display:flex;gap:1vw;align-items:center;background:rgba(255,255,255,.6);border-radius:2.4vh;padding:1.2vh 1.2vw}
+  .day.today{background:#fff;outline:.5vh solid #ffb300}
+  .day b{font-size:3.2vh;width:4.6vw;text-align:center;flex:none}
+  .day .list{display:flex;flex-wrap:wrap;gap:1vw}
+  .cls{border:0;border-radius:2vh;background:#e3f3e4;color:#1f5a2b;font:inherit;font-size:3.6vh;font-weight:800;padding:1.8vh 2vw;cursor:pointer;text-align:left}
+  .cls small{display:block;font-size:2.1vh;font-weight:600;color:#4a7a55}
+  .cls.last{outline:.4vh solid #3f8f4f}
+  /* 농장 */
+  .goal{background:#fff;border-radius:2.6vh;padding:1.1vh 1.6vw;font-size:2.6vh;font-weight:700;box-shadow:0 .4vh 1.4vh rgba(30,60,100,.12);display:flex;align-items:center;gap:1vw}
+  .goal .bar{width:16vw;height:2.2vh;background:#e6edf3;border-radius:1.2vh;overflow:hidden}
+  .goal .bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#7fd36a,#3f8f4f);border-radius:1.2vh}
+  .grid{flex:1;min-height:0;display:grid;gap:1.6vh 1.2vw}
+  .card{position:relative;background:#fff;border-radius:2.8vh;overflow:hidden;box-shadow:0 .6vh 1.8vh rgba(30,60,100,.13);display:flex;flex-direction:column;min-height:0}
+  .name{padding:1vh 1.2vw 0;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .pic{flex:1;min-height:0;display:flex;justify-content:center}
+  .pic svg{height:100%;width:auto;display:block}
+  .foot{padding:.4vh 1vw 1vh;font-weight:700;color:#4a7a55;text-align:center}
+  .note{position:fixed;left:0;right:0;bottom:.8vh;text-align:center;font-size:1.8vh;color:#5a6780}
+</style></head><body>
+
+<section class="scr" id="sReg">
+  <div class="reg">
+    <h1>🌱 우리 반 농장 · 칠판 등록</h1>
+    <div class="muted">이 칠판에서 처음 한 번만 합니다. 원장님 접속코드가 필요해요.</div>
+    <label>칠판 이름<br><input id="rName" placeholder="예: 1번 교실" maxlength="20"></label>
+    <label>원장님 접속코드<br><input id="rPin" type="password" autocomplete="off"></label>
+    <div class="err" id="rErr" role="alert"></div>
+    <button class="btn go" id="rGo" type="button">등록하기</button>
+  </div>
+</section>
+
+<section class="scr" id="sCls">
+  <div class="head"><h1>🌱 우리 반을 골라 주세요</h1>
+    <div class="tools"><span class="muted" id="cBoard"></span><button class="btn" id="cFull" type="button">⛶ 크게</button></div></div>
+  <div class="days" id="cDays"><div class="muted">반 목록을 불러오는 중…</div></div>
+</section>
+
+<section class="scr" id="sFarm">
+  <div class="head"><h1 id="fTitle">🌱 우리 반 농장</h1>
+    <div class="tools">
+      <div class="goal">🧺 이번 달 우리 반 수확 <span id="fGoal" style="color:#3f8f4f">0 / 0</span><div class="bar"><i id="fBar"></i></div></div>
+      <button class="btn" id="fFull" type="button">⛶ 크게</button>
+      <button class="btn" id="fBack" type="button">반 바꾸기</button></div></div>
+  <div class="grid" id="fGrid"></div>
+  <div class="note">🌱 농장은 2027년 1월 첫 수업부터 자라요</div>
+</section>
+
+<script>
+const f = n => n.toFixed(1);
+const pp = a => a.map(p => f(p[0]) + ',' + f(p[1])).join(' ');
+const poly = (a, fill, x = '') => `<polygon points="${pp(a)}" fill="${fill}" ${x}/>`;
+const C = (x, y, r, fill, x2 = '') => `<circle cx="${f(x)}" cy="${f(y)}" r="${r}" fill="${fill}" ${x2}/>`;
+const E = (x, y, rx, ry, fill, x2 = '') => `<ellipse cx="${f(x)}" cy="${f(y)}" rx="${rx}" ry="${ry}" fill="${fill}" ${x2}/>`;
+// 공 모양 그라데이션 (빛은 왼쪽 위)
+const SPH = (id, a, b, c) => `<radialGradient id="${id}" cx=".36" cy=".3" r=".75"><stop offset="0" stop-color="${a}"/><stop offset=".55" stop-color="${b}"/><stop offset="1" stop-color="${c}"/></radialGradient>`;
+const LIN = (id, a, b, x2 = 0, y2 = 1) => `<linearGradient id="${id}" x1="0" y1="0" x2="${x2}" y2="${y2}"><stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient>`;
+const DEFS = `<defs>
+  ${SPH('sG', '#b9ec7a', '#6cc04a', '#2f7d34')}${SPH('sG2', '#9fe07a', '#55ad45', '#26692c')}${SPH('sR', '#ff9a8a', '#e8343a', '#9e1424')}
+  ${SPH('sW', '#ffffff', '#f2efe8', '#c9c2b4')}${SPH('sY', '#fff6b0', '#ffd83a', '#d99a12')}${SPH('sO', '#ffc27a', '#ff8a1e', '#c4520a')}
+  ${SPH('sBr', '#a87a52', '#6b4428', '#3e2412')}${SPH('sCl', '#ffffff', '#f3f1ff', '#c7c9e8')}${SPH('sSun', '#fffbe0', '#ffd94a', '#f2a91c')}
+  ${SPH('sPink', '#ffd6e2', '#ff9cba', '#d9638a')}${SPH('sCab', '#e9ffd0', '#a9e07a', '#5a9e3c')}
+  ${LIN('sky', '#8fd0ff', '#fde9d2')}${LIN('top', '#a6e26a', '#71c046', 1, 1)}${LIN('dirtL', '#b9824f', '#7a4b28')}${LIN('dirtR', '#9a6a3e', '#5e3a1e')}
+  ${LIN('rock', '#8a7d8c', '#4e4658')}${LIN('lipL', '#7cc64c', '#5aa83a')}${LIN('lipR', '#62b03e', '#448a2c')}${LIN('water', '#7fd8ff', '#3a9ee0')}
+  ${LIN('wallR', '#ff7a6e', '#d9463e')}${LIN('wallL', '#e0544a', '#ad2f2c')}${LIN('roofF', '#8a5a44', '#5e3a2a')}${LIN('roofB', '#6a4232', '#4a2a1e')}
+  ${LIN('soil', '#9c6a40', '#7a4e2c')}${LIN('path', '#f5dfb0', '#e6c58a')}${LIN('trunk', '#a8784c', '#6e4628', 1, 0)}
+  ${LIN('hill1', '#b8ef86', '#7fca55')}${LIN('hill2', '#8fdc62', '#55aa3c')}${LIN('bedF', '#8a5a34', '#6a4024')}${LIN('bedT', '#b07a4a', '#8e5c34')}
+  ${LIN('barnF', '#ff8a7a', '#e5544a')}${LIN('barnS', '#d24a42', '#a83430')}${LIN('roofC', '#ffb08a', '#e06a48')}
+  <filter id="soft" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="4"/></filter>
+  <filter id="soft2" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="2"/></filter>
+  <radialGradient id="glow"><stop offset="0" stop-color="#fff3c4" stop-opacity=".9"/><stop offset="1" stop-color="#fff3c4" stop-opacity="0"/></radialGradient>
+</defs>`;
+const cloud = (x, y, s) => `<g>${E(x + 4 * s, y + 14 * s, 40 * s, 8 * s, '#9aa3c8', 'opacity=".25" filter="url(#soft)"')}
+  ${[[-26, 4, 14], [-10, -6, 19], [12, -10, 22], [30, 2, 15], [0, 6, 16]].map(([a, b, r]) => C(x + a * s, y + b * s, r * s, 'url(#sCl)')).join('')}</g>`;
+
+function island(n) {
+  const iso = (i, j, z = 0) => [260 + (i - j) * 28, 98 + (i + j) * 14 - z];
+  const box = (i, j, w, d, h, top, left, right, z = 0) =>
+    poly([iso(i, j + d, z), iso(i + w, j + d, z), iso(i + w, j + d, z + h), iso(i, j + d, z + h)], left) +
+    poly([iso(i + w, j, z), iso(i + w, j + d, z), iso(i + w, j + d, z + h), iso(i + w, j, z + h)], right) +
+    (top ? poly([iso(i, j, z + h), iso(i + w, j, z + h), iso(i + w, j + d, z + h), iso(i, j + d, z + h)], top) : '');
+  const shadow = (i, j, rx, ry) => { const [x, y] = iso(i, j); return E(x + 4, y + 2, rx, ry, '#1f4a1a', 'opacity=".28" filter="url(#soft2)"'); };
+  let s = `<rect width="520" height="430" fill="url(#sky)"/>${C(70, 60, 80, 'url(#glow)')}${C(70, 60, 22, 'url(#sSun)')}
+    ${cloud(440, 70, .9)}${cloud(120, 150, .6)}`;
+  // 섬 아래 바위
+  const L0 = iso(0, 8, -30), F0 = iso(8, 8, -30), R0 = iso(8, 0, -30), apex = [262, 418];
+  s += poly([L0, F0, apex], 'url(#rock)') + poly([F0, R0, apex], '#3e3748') +
+    `<path d="M${f(L0[0] + 40)} ${f(L0[1] + 20)} l30 12 M${f(F0[0] + 30)} ${f(F0[1] + 20)} l40 -12 M230 380 l20 8" stroke="#ffffff" stroke-opacity=".18" stroke-width="3" stroke-linecap="round"/>`;
+  // 흙 + 잔디 테두리
+  s += box(0, 0, 8, 8, 30, null, 'url(#dirtL)', 'url(#dirtR)', -30);
+  s += [10, 20].map(z => `<polyline points="${pp([iso(0, 8, -z), iso(8, 8, -z), iso(8, 0, -z)])}" fill="none" stroke="#5a341a" stroke-opacity=".35" stroke-width="1.5" stroke-dasharray="10 6"/>`).join('');
+  s += box(0, 0, 8, 8, 7, 'url(#top)', 'url(#lipL)', 'url(#lipR)', -7);
+  // 잔디 방울 늘어짐
+  for (let k = 0; k < 16; k++) { const t = k / 16 + .03; const a = iso(t * 8, 8, -7), b = iso(8, 8 - t * 8, -7); s += E(a[0], a[1], 5, 4 + (k % 3), '#5aa83a') + E(b[0], b[1], 5, 4 + (k % 2) * 2, '#448a2c'); }
+  // 잔디 체크
+  for (let i = 0; i < 8; i++) for (let j = 0; j < 8; j++) if ((i + j) % 2) s += poly([iso(i, j), iso(i + 1, j), iso(i + 1, j + 1), iso(i, j + 1)], '#ffffff', 'opacity=".07"');
+  // 길
+  s += poly([iso(2.8, 3.45), iso(8, 3.45), iso(8, 4.35), iso(2.8, 4.35)], 'url(#path)');
+  [3.6, 4.6, 5.6, 6.6, 7.5].forEach(i => { const [x, y] = iso(i, 3.9); s += E(x, y, 7, 3.5, '#d9b57a', 'opacity=".7"'); });
+  // 연못
+  { const [x, y] = iso(1.4, 6.6); s += E(x, y + 2, 40, 20, '#8e8696') + E(x, y, 36, 17, 'url(#water)') + E(x - 10, y - 5, 14, 4, '#fff', 'opacity=".5"') + E(x + 12, y + 4, 8, 4, '#55ad45') + C(x + 14, y + 2, 2.5, '#ff9cba'); }
+  const objs = [];
+  const add = (d, svg) => objs.push({ d, svg });
+  // ① 텃밭 (높인 밭 + 당근·양배추)
+  if (n >= 1) add(9, (() => {
+    let t = shadow(4.2, 7.2, 50, 14) + box(2.6, 5.2, 2.8, 2.5, 6, 'url(#soil)', '#6a4024', '#7a4e2c');
+    const items = [];
+    for (let r = 0; r < 3; r++) for (let c = 0; c < 4; c++) items.push([2.95 + c * .66, 5.55 + r * .78, (r + c) % 3 === 1]);
+    items.sort((a, b) => a[0] + a[1] - b[0] - b[1]).forEach(([i, j, cab]) => {
+      const [x, y] = iso(i, j, 6);
+      t += cab ? C(x, y - 6, 8, 'url(#sCab)') + `<path d="M${f(x - 6)} ${f(y - 6)} q6 -4 12 0" stroke="#5a9e3c" stroke-width="1.2" fill="none"/>`
+        : `<path d="M${f(x)} ${f(y - 4)} q-6 -10 -5 -16 M${f(x)} ${f(y - 4)} q1 -12 3 -17 M${f(x)} ${f(y - 4)} q7 -8 9 -13" stroke="#3f9e3a" stroke-width="3" fill="none" stroke-linecap="round"/>` + E(x, y - 2, 5.5, 4, 'url(#sO)');
+    });
+    return t;
+  })());
+  // ② 사과나무
+  if (n >= 2) add(5.4, (() => {
+    const [x, y] = iso(4.4, 1.0);
+    let t = shadow(4.4, 1.0, 34, 13) + `<path d="M${x - 6} ${y} q2 -26 0 -44 h12 q-2 18 0 44z" fill="url(#trunk)"/>`;
+    [[-18, -54, 22], [18, -56, 22], [0, -76, 26], [-4, -50, 20]].forEach(([a, b, r]) => t += C(x + a, y + b, r, 'url(#sG2)'));
+    [[-24, -60], [-6, -86], [16, -72], [24, -50], [-14, -40], [6, -56], [-26, -44]].forEach(([a, b]) => t += C(x + a, y + b, 5, 'url(#sR)') + C(x + a - 1.6, y + b - 1.8, 1.4, '#fff', 'opacity=".8"'));
+    return t;
+  })());
+  // ③ 해바라기
+  if (n >= 3) [[5.8, 1.5, 1], [6.7, 1.9, 1.15], [7.5, 1.3, .95]].forEach(([i, j, k]) => add(i + j, (() => {
+    const [x, y] = iso(i, j); const h = 44 * k, cy = y - h;
+    let t = shadow(i, j, 10, 4) + `<path d="M${f(x)} ${f(y)} q-3 ${f(-h / 2)} 0 ${f(-h)}" stroke="#3f9e3a" stroke-width="3.5" fill="none"/>` +
+      `<path d="M${f(x)} ${f(y - 16)} q-14 -8 -16 2 q8 6 16 -2z M${f(x)} ${f(y - 26)} q12 -10 16 0 q-8 6 -16 0z" fill="#55ad45"/>`;
+    for (let p = 0; p < 14; p++) t += E(x, cy - 10 * k, 3.4 * k, 8 * k, p % 2 ? '#ffc21e' : '#ffd84a', `transform="rotate(${p * 360 / 14} ${f(x)} ${f(cy)})"`);
+    return t + C(x, cy, 7 * k, 'url(#sBr)');
+  })()));
+  // ④ 닭 + 병아리
+  if (n >= 4) add(12.3, (() => {
+    const [x, y] = iso(6.3, 6.0);
+    return shadow(6.3, 6.0, 20, 7) + `<path d="M${x - 14} ${y - 18} q-10 -14 -2 -22 q4 10 10 10z" fill="#e6e1d6"/>` +
+      E(x, y - 16, 16, 13, 'url(#sW)') + E(x - 2, y - 15, 8, 5, '#e2ddd0') + C(x + 11, y - 30, 8, 'url(#sW)') +
+      C(x + 9, y - 39, 3.2, 'url(#sR)') + C(x + 13, y - 39, 3.6, 'url(#sR)') + C(x + 16, y - 36, 2.8, 'url(#sR)') +
+      `<path d="M${x + 18} ${y - 31} l7 2 l-7 3z" fill="#ffa21e"/>` + C(x + 13, y - 32, 1.4, '#2a1a0e') + C(x + 16, y - 26, 2.4, 'url(#sR)') +
+      `<path d="M${x - 4} ${y - 4} v6 M${x + 4} ${y - 4} v6" stroke="#ffa21e" stroke-width="2.5"/>`;
+  })());
+  if (n >= 4) [[7.1, 6.6], [7.0, 7.3]].forEach(([i, j]) => add(i + j, (() => { const [x, y] = iso(i, j); return shadow(i, j, 7, 3) + C(x, y - 6, 6.5, 'url(#sY)') + C(x + 4, y - 13, 4.5, 'url(#sY)') + `<path d="M${x + 8} ${y - 13} l4 1 l-4 2z" fill="#ffa21e"/>` + C(x + 5, y - 14, 1, '#2a1a0e'); })()));
+  // ⑤ 헛간 + 건초 + 울타리
+  if (n >= 5) add(5.6, (() => {
+    const i = .5, j = 2.8, w = 2.3, d = 2.2, h = 34, rh = 24;
+    let t = shadow(i + w, j + d / 2, 60, 18) + box(i, j, w, d, h, null, 'url(#wallL)', 'url(#wallR)');
+    const ra = iso(i + w / 2, j - .15, h + rh), rb = iso(i + w / 2, j + d + .15, h + rh);
+    t += poly([iso(i - .15, j - .15, h - 2), iso(i - .15, j + d + .15, h - 2), rb, ra], 'url(#roofB)');
+    t += poly([iso(i, j + d, h), iso(i + w, j + d, h), iso(i + w / 2, j + d, h + rh)], 'url(#wallL)');
+    t += poly([iso(i + w + .15, j - .15, h - 2), iso(i + w + .15, j + d + .15, h - 2), rb, ra], 'url(#roofF)');
+    for (let k = 1; k < 4; k++) t += `<line x1="${f(lerp(iso(i + w + .15, j - .15, h - 2)[0], ra[0], k / 4))}" y1="${f(lerp(iso(i + w + .15, j - .15, h - 2)[1], ra[1], k / 4))}" x2="${f(lerp(iso(i + w + .15, j + d + .15, h - 2)[0], rb[0], k / 4))}" y2="${f(lerp(iso(i + w + .15, j + d + .15, h - 2)[1], rb[1], k / 4))}" stroke="#3e2418" stroke-opacity=".35" stroke-width="1.5"/>`;
+    t += `<line x1="${f(ra[0])}" y1="${f(ra[1])}" x2="${f(rb[0])}" y2="${f(rb[1])}" stroke="#fff" stroke-width="3" stroke-linecap="round"/>`;
+    // 문 (오른쪽 면)
+    const jm = j + d / 2, D = [iso(i + w, jm - .45, 0), iso(i + w, jm + .45, 0), iso(i + w, jm + .45, 24), iso(i + w, jm - .45, 24)];
+    t += poly(D, '#fff6ea') + `<path d="M${pp([D[0], D[2]]).replace(' ', ' L')} M${pp([D[1], D[3]]).replace(' ', ' L')}" stroke="#d9463e" stroke-width="3"/>`;
+    // 박공 둥근 창
+    const g = iso(i + w / 2, j + d, h + 9); t += C(g[0], g[1], 6.5, '#fff6ea') + C(g[0], g[1], 4, '#7fd8ff');
+    // 건초
+    const [hx, hy] = iso(.6, 5.7); t += E(hx, hy - 6, 13, 9, '#e5b23e') + E(hx - 3, hy - 10, 9, 5, '#ffe08a') ;
+    return t;
+  })());
+  // 덤불
+  [[.4, .5, 13], [7.6, .4, 10], [7.6, 7.5, 11], [.5, 4.5, 9]].forEach(([i, j, r]) => add(i + j, (() => { const [x, y] = iso(i, j); return shadow(i, j, r, r / 3) + C(x - r * .5, y - r * .6, r * .8, 'url(#sG)') + C(x + r * .4, y - r * .7, r * .9, 'url(#sG)') + C(x + r * .1, y - r * 1.2, r * .7, 'url(#sG)') + C(x + r * .4, y - r * 1, 1.8, '#ff9cba'); })()));
+  objs.sort((a, b) => a.d - b.d).forEach(o => s += o.svg);
+  s += cloud(70, 340, .85) + cloud(460, 360, .7);
+  return DEFS + s;
+}
+function lerp(a, b, t) { return a + (b - a) * t; }
+const API = 'https://bqdazkvxecfpwecquznb.supabase.co/functions/v1/soma';
+const KEY = 'somaBoard', LAST = 'somaBoardClass';
+const $ = id => document.getElementById(id);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+function call(fn, ...args) {
+  return fetch(API, { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify({ fn, args }) })
+    .then(r => r.json(), () => { throw new Error('서버에 닿지 못했습니다. 인터넷 연결을 확인해 주세요.'); })
+    .then(j => { if (!j.ok) throw new Error(j.error); return j.v; });
+}
+function show(id) { document.querySelectorAll('.scr').forEach(s => s.classList.toggle('on', s.id === id)); }
+const tok = () => localStorage.getItem(KEY) || '';
+function lost(e) {   // 등록이 풀렸으면 다시 등록 화면
+  if (/등록/.test(e.message)) { localStorage.removeItem(KEY); show('sReg'); $('rErr').textContent = e.message; return true; }
+  return false;
+}
+
+// 반 이름표: 선생님 앱 [반 현황]과 같은 꼴 (초2알타월5)
+function clsLabel(c) {
+  const g = String(c.grade || '').replace(/\s/g, ''); let m;
+  const gl = g === 'N' ? '무' : (m = g.match(/(초|중|고)(\d)/)) ? m[1] + m[2] : (m = g.match(/(\d)학년/)) ? '초' + m[1] : (m = g.match(/(\d+)세/)) ? m[1] + '세' : g.slice(0, 2);
+  const n = String(c.name || '').replace(/\(.*?\)/g, '').replace(/무학년|(초|중|고)\d(학년)?|\d학년|\d+세/g, '').replace(/[\s·\-_\/]/g, '').slice(0, 2);
+  const h = parseInt((String(c.start || '').match(/\d+/) || [''])[0], 10);
+  return gl + n + (String(c.days || '').match(/[월화수목금토일]/g) || []).join('') + (isNaN(h) ? '' : (h > 12 ? h - 12 : h));
+}
+const hour = c => { const h = parseInt((String(c.start || '').match(/\d+/) || ['99'])[0], 10); return h < 9 ? h + 12 : h; };
+const DAYS = ['월', '화', '수', '목', '금', '토', '일'];
+
+// ── 등록
+$('rGo').onclick = () => {
+  $('rErr').textContent = ''; $('rGo').disabled = true;
+  call('boardRegister', $('rPin').value, $('rName').value)
+    .then(r => { localStorage.setItem(KEY, r.token); $('rPin').value = ''; loadClasses(); })
+    .catch(e => { $('rErr').textContent = e.message; })
+    .finally(() => { $('rGo').disabled = false; });
+};
+
+// ── 반 고르기 (오늘 요일 줄이 맨 위)
+function loadClasses() {
+  show('sCls');
+  call('boardClasses', tok()).then(r => {
+    $('cBoard').textContent = '📺 ' + r.칠판;
+    const today = DAYS[(new Date(r.오늘 + 'T00:00:00').getDay() + 6) % 7];
+    const order = DAYS.slice(DAYS.indexOf(today)).concat(DAYS.slice(0, DAYS.indexOf(today)));
+    const last = localStorage.getItem(LAST);
+    $('cDays').innerHTML = order.map(d => {
+      const list = r.반.filter(c => String(c.days || '').includes(d)).sort((a, b) => hour(a) - hour(b));
+      if (!list.length) return '';
+      return `<div class="day ${d === today ? 'today' : ''}"><b>${d}${d === today ? '<br><small style="font-size:1.6vh">오늘</small>' : ''}</b><div class="list">` +
+        list.map(c => `<button type="button" class="cls ${c.code === last ? 'last' : ''}" data-code="${esc(c.code)}">${esc(clsLabel(c))}<small>${esc(c.teacher || '')} · ${c.n}명</small></button>`).join('') + '</div></div>';
+    }).join('') || '<div class="muted">정규 반이 없습니다.</div>';
+  }).catch(e => { if (!lost(e)) $('cDays').innerHTML = `<div class="err">${esc(e.message)}</div>`; });
+}
+$('cDays').onclick = e => { const b = e.target.closest('[data-code]'); if (b) openFarm(b.dataset.code); };
+
+// ── 우리 반 농장
+let cur = '', timer = 0;
+function openFarm(code) {
+  cur = code; localStorage.setItem(LAST, code); show('sFarm');
+  $('fGrid').innerHTML = '<div class="muted">불러오는 중…</div>';
+  drawFarm(); clearInterval(timer); timer = setInterval(drawFarm, 60000);
+}
+function drawFarm() {
+  call('boardFarm', tok(), cur).then(r => {
+    $('fTitle').textContent = '🌱 우리 반 농장 · ' + clsLabel(r.반);
+    $('fGoal').textContent = r.이번달수확 + ' / ' + r.목표;
+    $('fBar').style.width = (r.목표 ? Math.min(100, r.이번달수확 / r.목표 * 100) : 0) + '%';
+    const n = r.학생.length || 1, W = innerWidth, H = innerHeight * .78;
+    // 학생 수에 맞춰 칸 수: 섬이 가장 크게 보이는 열 수를 고름
+    let best = 1, bestS = 0;
+    for (let c = 1; c <= n; c++) { const rows = Math.ceil(n / c), s = Math.min(W / c, H / rows * 1.15); if (s > bestS) { bestS = s; best = c; } }
+    const rows = Math.ceil(n / best);
+    $('fGrid').style.gridTemplateColumns = `repeat(${best},1fr)`;
+    $('fGrid').style.gridTemplateRows = `repeat(${rows},1fr)`;
+    const fs = Math.max(16, Math.min(40, H / rows * .09));
+    $('fGrid').innerHTML = r.학생.map(k => `<div class="card"><div class="name" style="font-size:${fs}px">${esc(k.이름)}</div>
+      <div class="pic"><svg viewBox="20 30 480 400">${island(0)}</svg></div>
+      <div class="foot" style="font-size:${fs * .55}px">🌱 씨앗을 기다려요</div></div>`).join('') || '<div class="muted">이 반에 학생이 없습니다.</div>';
+  }).catch(e => { if (!lost(e)) $('fGrid').innerHTML = `<div class="err">${esc(e.message)}</div>`; });
+}
+$('fBack').onclick = () => { clearInterval(timer); loadClasses(); };
+addEventListener('resize', () => { if (cur && $('sFarm').classList.contains('on')) drawFarm(); });
+
+// 크게 보기 · 화면 꺼짐 막기 (칠판 크롬)
+const full = () => { const d = document.documentElement; (document.fullscreenElement ? document.exitFullscreen() : d.requestFullscreen && d.requestFullscreen()).catch?.(() => {}); };
+$('cFull').onclick = full; $('fFull').onclick = full;
+let wl = null; const awake = () => { if (navigator.wakeLock && document.visibilityState === 'visible') navigator.wakeLock.request('screen').then(w => { wl = w; }).catch(() => {}); };
+document.addEventListener('visibilitychange', awake); awake();
+
+if (tok()) loadClasses(); else show('sReg');
+</script></body></html>
