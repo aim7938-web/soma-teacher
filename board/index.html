@@ -59,7 +59,7 @@
 
 <section class="scr" id="sCls">
   <div class="head"><h1>🌱 우리 반을 골라 주세요</h1>
-    <div class="tools"><span class="muted" id="cBoard"></span><button class="btn" id="cFull" type="button">⛶ 크게</button></div></div>
+    <div class="tools"><span class="muted" id="cBoard"></span><button class="btn" id="cAll" type="button" hidden>모든 반</button><button class="btn" id="cFull" type="button">⛶ 크게</button></div></div>
   <div class="days" id="cDays"><div class="muted">반 목록을 불러오는 중…</div></div>
 </section>
 
@@ -236,6 +236,11 @@ function loadClasses() {
     const today = DAYS[(new Date(r.오늘 + 'T00:00:00').getDay() + 6) % 7];
     const order = DAYS.slice(DAYS.indexOf(today)).concat(DAYS.slice(0, DAYS.indexOf(today)));
     const last = localStorage.getItem(LAST);
+    // 선생님 앱 [🌱 우리 반 농장]에서 열면 주소 뒤 ?t=담당 → 내 반만 (모든 반 보기 단추)
+    const mine = new URLSearchParams(location.search).get('t');
+    if (mine && !showAll) r.반 = r.반.filter(c => c.teacher === mine);
+    $('cAll').hidden = !mine;
+    $('cAll').textContent = showAll ? '내 반만' : '모든 반';
     $('cDays').innerHTML = order.map(d => {
       const list = r.반.filter(c => String(c.days || '').includes(d)).sort((a, b) => hour(a) - hour(b));
       if (!list.length) return '';
@@ -244,6 +249,8 @@ function loadClasses() {
     }).join('') || '<div class="muted">정규 반이 없습니다.</div>';
   }).catch(e => { if (!lost(e)) $('cDays').innerHTML = `<div class="err">${esc(e.message)}</div>`; });
 }
+let showAll = false;
+$('cAll').onclick = () => { showAll = !showAll; loadClasses(); };
 $('cDays').onclick = e => { const b = e.target.closest('[data-code]'); if (b) openFarm(b.dataset.code); };
 
 // ── 우리 반 농장
