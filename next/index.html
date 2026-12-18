@@ -3388,10 +3388,19 @@ function ysDrawT(b){
       return '<button class="yc '+(v.상태==='안됨'?'no':'ok')+(d===b.오늘?' td':'')+'" data-y="'+esc(v.id)+'" data-t="'+esc(x.이름+' · '+md(d))+'" data-s="'+esc(v.상태)+'" data-k="인증">'+(v.상태==='안됨'?'✕':'✓')+'</button>';
     }).join('');
     return '<div class="ysr"><div class="ysrh"><span><b>'+esc(x.이름)+'</b>'+(x.왕관?' <span class="ycrown" title="연산왕 달성 보석">💎'+x.왕관+'</span>':'')+' <small>'+esc(x.반)+'</small></span>'+
-      '<span class="ysc'+(x.인정>=b.목표?' win':'')+'">'+x.인정+'/'+b.목표+(x.인정>=b.목표?' 👑':'')+'</span></div>'+
+      '<span class="ysc'+(x.인정>=b.목표?' win':'')+'">'+x.인정+'/'+b.목표+(x.인정>=b.목표?' 👑':'')+'</span>'+
+      // 연산왕 달성 → [🎟️ 쿠폰 지급] (원장·교수부장·데스크, 2026-12-18 원장님)
+      (x.인정>=b.목표?(x.지급?' <span class="ysc win">🎟️ 지급함 '+md(x.지급.날짜)+(x.지급.지급자?' · '+esc(x.지급.지급자):'')+'</span>'
+        :(A.me.권한&&A.me.권한.원생?' <button class="btn2 pri" onclick="ysPayT(this,\''+esc(x.이름).replace(/'/g,"\\'")+'\')">🎟️ 쿠폰 지급!</button>':' <span class="ysc">🎟️ 쿠폰 받을 차례</span>')):'')+'</div>'+
       '<div class="ysrb">'+(cov?'<button class="ycov '+cs+'" data-y="'+esc(cov.id)+'" data-t="'+esc(x.이름+' · 표지')+'" data-s="'+esc(cov.상태)+'" data-k="표지">표지 '+(cs==='ok'?'✅':cs==='no'?'❌':'확인 전')+'</button>':'<span class="ycov">표지 없음</span>')+
       '<div class="ycal">'+cells+'</div></div></div>';
   }).join(''):'<div class="dim" style="padding:12px 0">'+(A.yMine?'내 반에서 참가한 학생이 아직 없습니다. [전체]를 눌러 보세요.':'아직 참가한 학생이 없습니다. 학부모님이 배움일지 [연산왕] 탭에서 표지 사진을 올리면 여기에 나타납니다.')+'</div>';
+}
+function ysPayT(btn,name){
+  if(!confirm(name+' 학생에게 연산왕 쿠폰을 지급할까요?'))return;
+  btn.disabled=true; btn.textContent='지급 중…';
+  google.script.run.withSuccessHandler(function(b){ysDrawT(b);})
+    .withFailureHandler(function(e){btn.disabled=false;btn.textContent='🎟️ 쿠폰 지급!';alert(e.message||e);}).ysPay(A.tok,name);
 }
 function ysGB(n){ return n>=1073741824?(Math.round(n/1073741824*10)/10)+'GB':Math.round(n/1048576)+'MB'; }
 // 칸·표지를 누르면 사진과 판정 단추
