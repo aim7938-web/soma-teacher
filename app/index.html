@@ -3389,7 +3389,7 @@ function ysDrawT(b){
     return '<div class="ysr"><div class="ysrh"><span><b>'+esc(x.이름)+'</b>'+(x.왕관?' <span class="ycrown" title="연산왕 달성 보석">💎'+x.왕관+'</span>':'')+' <small>'+esc(x.반)+'</small></span>'+
       '<span class="ysc'+(x.인정>=b.목표?' win':'')+'">'+x.인정+'/'+b.목표+(x.인정>=b.목표?' 👑':'')+'</span>'+
       // 연산왕 달성 → [🎟️ 쿠폰 지급] (원장·교수부장·데스크, 2026-12-18 원장님)
-      (x.인정>=b.목표?(x.지급?' <span class="ysc win">🎟️ 지급함 '+md(x.지급.날짜)+(x.지급.지급자?' · '+esc(x.지급.지급자):'')+'</span>'
+      (b.쿠폰&&x.인정>=b.목표?(x.지급?' <span class="ysc win">🎟️ 지급함 '+md(x.지급.날짜)+(x.지급.지급자?' · '+esc(x.지급.지급자):'')+'</span>'
         :(A.me.권한&&A.me.권한.원생?' <button class="btn2 pri" onclick="ysPayT(this,\''+esc(x.이름).replace(/'/g,"\\'")+'\')">🎟️ 쿠폰 지급!</button>':' <span class="ysc">🎟️ 쿠폰 받을 차례</span>')):'')+'</div>'+
       '<div class="ysrb">'+(cov?'<button class="ycov '+cs+'" data-y="'+esc(cov.id)+'" data-t="'+esc(x.이름+' · 표지')+'" data-s="'+esc(cov.상태)+'" data-k="표지">표지 '+(cs==='ok'?'✅':cs==='no'?'❌':'확인 전')+'</button>':'<span class="ycov">표지 없음</span>')+
       '<div class="ycal">'+cells+'</div></div></div>';
