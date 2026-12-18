@@ -1210,9 +1210,12 @@ document.addEventListener('DOMContentLoaded',function(){
   // 원장 통합 앱에서 열면 주소 끝 ?sso=입장권 으로 접속코드 없이 원장으로 들어간다 (2026-10-30)
   google.script.url.getLocation(function(l){
     var sso=(l&&l.parameter&&l.parameter.sso)||'';
+    // 원장 통합 앱 전화번호 창에서 이름을 두 번 누르면 &counsel=학생이름 이 붙어 온다 → 그 학생 상담 일지를 바로 연다 (2026-12-18)
+    var counsel=(l&&l.parameter&&l.parameter.counsel)||'';
     if(!sso)return plain();
     google.script.run.withSuccessHandler(function(r){
       A.tok=r.token; tokSave(r.token,true); afterLogin(r);
+      if(counsel)setTimeout(function(){ cmOpen(counsel); },300);
     }).withFailureHandler(plain).ssoLogin(sso);
   });
   document.getElementById('pin').addEventListener('keydown',function(e){
