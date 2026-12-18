@@ -3970,6 +3970,11 @@ function oSaveNote(){
   var todos=[]; body.split('\n').forEach(function(l){
     var m=l.match(/^\s*[-*]?\s*\[\s?\]\s*(.+)$/); if(m&&!have[m[1].trim()])todos.push(m[1].trim());
   });
+  // 원장님만: 구분 '소마'(이 앱에서 새로 쓰면 소마) 회의는 라니 선생님에게 공개됨 (2026-12-18 원장님)
+  if(A.oFull){
+    var cur=A.oEdit&&(A.oNotes||[]).filter(function(x){return x.id===A.oEdit;})[0];
+    if((!cur||cur.구분==='소마')&&!confirm('⚠ 주의: 이 회의 기록은 라니 선생님에게 공개됩니다.\n(라니 선생님도 [회의 기록]에서 보고 고칠 수 있어요)\n\n라니 선생님이 보면 안 되는 내용이면 [취소]를 누르고, 원장 통합 앱 [회의록]에서 구분을 운영·하이스트·교회로 써 주세요.\n\n이대로 저장할까요?'))return;
+  }
   var addTodos=A.oFull&&todos.length&&confirm('회의 내용에 할 일 '+todos.length+'개가 있습니다.\n\n· '+todos.join('\n· ')+'\n\n중요한 일 체크리스트에 추가할까요?');
   google.script.run.withSuccessHandler(function(list){
     oDrawNotes(list); oCloseNote(); ok('o_nmsg','회의 기록을 저장했습니다.');
