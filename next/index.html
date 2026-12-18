@@ -706,6 +706,7 @@ label{display:block;font-size:12px;color:var(--dim);font-weight:700;margin:10px 
     <div class="m" id="metrics"></div>
     <button class="pgbtn" id="pg_btn" onclick="pgToggle()">📋 전체 반 진도 한눈에</button>
     <div id="pg_box" class="hide"></div>
+    <button class="pgbtn" onclick="farmOpen()">🌱 우리 반 농장 (전자칠판 화면)</button>
     <div id="cards"></div>
   </div>
 
@@ -1532,6 +1533,11 @@ function applyFilter(){
 
 // ─── 전체 반 진도 한눈에 ([반 현황] 맨 위 단추, 서버 progressBoard) — 학년 + 반이름으로 묶어
 //     "담당 : 라니 / D3-1 2단원 / 월 3시" 꼴. 지연 반은 노란 줄 + '지연' 글자
+// 🌱 우리 반 농장 (2026-12-18 원장님): 칠판 화면을 새 창으로 — 선생님은 내 반만 (주소 뒤 ?t=담당)
+function farmOpen(){
+  var t=(A.me&&A.me.권한&&!A.me.권한.all&&A.me.담당)?'?t='+encodeURIComponent(A.me.담당):'';
+  window.open('https://aim7938-web.github.io/soma-teacher/board/'+t,'_blank');
+}
 function pgToggle(){
   var bx=document.getElementById('pg_box'), bt=document.getElementById('pg_btn');
   if(!bx.classList.contains('hide')){ bx.classList.add('hide'); bt.classList.remove('on'); return; }
